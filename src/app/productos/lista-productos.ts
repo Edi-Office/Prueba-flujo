@@ -1,11 +1,11 @@
-import { CurrencyPipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { CatalogoService } from './catalogo.service';
+import { PrecioDescuento } from './precio-descuento';
 
 @Component({
   selector: 'app-lista-productos',
-  imports: [CurrencyPipe, RouterLink],
+  imports: [RouterLink, PrecioDescuento],
   template: `
     <label class="buscador">
       Buscar
@@ -24,7 +24,7 @@ import { CatalogoService } from './catalogo.service';
         <li class="tarjeta">
           <span class="categoria">{{ producto.categoria }}</span>
           <a [routerLink]="['/producto', producto.id]">{{ producto.nombre }}</a>
-          <strong>{{ producto.precio | currency: 'MXN' : 'symbol-narrow' }}</strong>
+          <app-precio-descuento [precio]="producto.precio" />
           @if (producto.existencias === 0) {
             <span class="agotado">Agotado</span>
           }
