@@ -15,7 +15,11 @@ revisión automática de código y despliegue con aprobación a **GitHub Pages**
 | Revisión de dependencias            | `.github/workflows/dependency-review.yml` | Cada PR                             |
 | Etiquetado de PRs                   | `.github/workflows/labeler.yml`           | Cada PR                             |
 | Despliegue a Pages (con aprobación) | `.github/workflows/deploy.yml`            | Cada merge a `main`                 |
+| Avisos del despliegue en Teams      | `.github/actions/aviso-teams/`            | Durante cada despliegue             |
 | Actualización de dependencias       | `.github/dependabot.yml`                  | Cada lunes                          |
+
+Los avisos a Teams se activan solo si existe el secreto `TEAMS_WEBHOOK_URL` (la URL de un flujo
+"Enviar alertas de webhook a un chat" de la app Workflows de Teams). Sin él, se omiten.
 
 ## Desarrollo local
 
