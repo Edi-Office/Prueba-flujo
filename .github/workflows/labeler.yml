@@ -1,0 +1,16 @@
+# Bot que etiqueta cada PR según los archivos que modifica.
+name: Etiquetado automático
+
+on:
+  pull_request_target:
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  etiquetar:
+    name: Etiquetar PR
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/labeler@v7

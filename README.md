@@ -1,0 +1,27 @@
+# Catálogo demo
+
+Proyecto de **demostración** para mostrar un flujo de trabajo completo en GitHub:
+issues y tablero en **GitHub Projects**, integración continua con **GitHub Actions**,
+revisión automática de código y despliegue con aprobación a **GitHub Pages**.
+
+> Todos los productos, precios y datos de este repositorio son **ficticios**.
+
+## Qué está automatizado
+
+| Automatización                      | Archivo                                   | Cuándo corre                        |
+| ----------------------------------- | ----------------------------------------- | ----------------------------------- |
+| Lint, pruebas y build               | `.github/workflows/ci.yml`                | Cada PR y cada push a `main`        |
+| Análisis de seguridad (CodeQL)      | `.github/workflows/codeql.yml`            | Cada PR, push a `main` y cada lunes |
+| Revisión de dependencias            | `.github/workflows/dependency-review.yml` | Cada PR                             |
+| Etiquetado de PRs                   | `.github/workflows/labeler.yml`           | Cada PR                             |
+| Despliegue a Pages (con aprobación) | `.github/workflows/deploy.yml`            | Cada merge a `main`                 |
+| Actualización de dependencias       | `.github/dependabot.yml`                  | Cada lunes                          |
+
+## Desarrollo local
+
+```bash
+npm ci
+npm start          # http://localhost:4200
+npm run test:ci    # pruebas unitarias
+npm run lint       # formato con Prettier
+```

@@ -1,0 +1,11 @@
+# Categorías para las notas de versión generadas automáticamente.
+changelog:
+  categories:
+    - title: Nuevas funciones
+      labels: [funcionalidad]
+    - title: Correcciones
+      labels: [bug]
+    - title: Dependencias
+      labels: [dependencias]
+    - title: Otros cambios
+      labels: ['*']

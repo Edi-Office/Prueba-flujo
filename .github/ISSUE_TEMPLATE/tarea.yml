@@ -1,0 +1,19 @@
+name: Tarea
+description: Una funcionalidad o mejora para el catálogo demo.
+labels: [funcionalidad]
+projects: ['Edi-Office/3']
+body:
+  - type: markdown
+    attributes:
+      value: 'Repositorio público de demostración: usa solo datos ficticios.'
+  - type: textarea
+    id: descripcion
+    attributes:
+      label: ¿Qué se necesita?
+    validations:
+      required: true
+  - type: textarea
+    id: criterios
+    attributes:
+      label: Criterios de aceptación
+      placeholder: '- [ ] ...'
