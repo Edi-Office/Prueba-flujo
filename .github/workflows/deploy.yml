@@ -1,5 +1,7 @@
 # Despliegue a GitHub Pages al hacer merge a main.
 # El environment "github-pages" exige aprobación manual antes de publicar.
+# Si existe el secreto TEAMS_WEBHOOK_URL, avisa en Teams: esperando aprobación,
+# publicado o falló. Sin el secreto, los avisos se omiten y el despliegue sigue igual.
 name: Despliegue
 
 on:
@@ -11,6 +13,7 @@ permissions:
   contents: read
   pages: write
   id-token: write
+  actions: read # para saber quién aprobó el despliegue
 
 concurrency:
   group: pages
@@ -20,7 +23,23 @@ jobs:
   build:
     name: Build para Pages
     runs-on: ubuntu-latest
+    outputs:
+      cambio: ${{ steps.datos.outputs.cambio }}
+      autor: ${{ steps.datos.outputs.autor }}
+      version: ${{ steps.datos.outputs.version }}
+      teams: ${{ steps.datos.outputs.teams }}
     steps:
+      - name: Datos del cambio para los avisos
+        id: datos
+        env:
+          MENSAJE: ${{ github.event.head_commit.message }}
+          AUTOR: ${{ github.event.head_commit.author.name || github.actor }}
+          HAY_TEAMS: ${{ secrets.TEAMS_WEBHOOK_URL != '' }}
+        run: |
+          echo "cambio=$(printf '%s\n' "${MENSAJE:-Ejecución manual}" | head -n 1)" >> "$GITHUB_OUTPUT"
+          echo "autor=$AUTOR" >> "$GITHUB_OUTPUT"
+          echo "version=${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+          echo "teams=$HAY_TEAMS" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
@@ -36,6 +55,29 @@ jobs:
         with:
           path: dist/prueba-flujo/browser
 
+  aviso-aprobacion:
+    name: Aviso a Teams (esperando aprobación)
+    needs: build
+    if: needs.build.outputs.teams == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: .github/actions
+      - uses: ./.github/actions/aviso-teams
+        continue-on-error: true
+        with:
+          webhook: ${{ secrets.TEAMS_WEBHOOK_URL }}
+          estado: aprobacion
+          titulo: Despliegue esperando aprobación
+          hechos: |
+            Proyecto=Catálogo demo
+            Cambio=${{ needs.build.outputs.cambio }}
+            Autor=${{ needs.build.outputs.autor }}
+            Versión=${{ needs.build.outputs.version }}
+          botones: |
+            Revisar y aprobar|${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+
   deploy:
     name: Publicar en producción
     needs: build
@@ -46,3 +88,55 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v5
+
+      - uses: actions/checkout@v7
+        if: needs.build.outputs.teams == 'true'
+        with:
+          sparse-checkout: .github/actions
+      - name: Quién aprobó
+        id: aprobacion
+        if: needs.build.outputs.teams == 'true'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          usuario=$(gh api "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/approvals" --jq '.[0].user.login // ""')
+          echo "usuario=$usuario" >> "$GITHUB_OUTPUT"
+      - uses: ./.github/actions/aviso-teams
+        if: needs.build.outputs.teams == 'true'
+        continue-on-error: true
+        with:
+          webhook: ${{ secrets.TEAMS_WEBHOOK_URL }}
+          estado: publicado
+          titulo: Nueva versión publicada
+          hechos: |
+            Proyecto=Catálogo demo
+            Cambio=${{ needs.build.outputs.cambio }}
+            Autor=${{ needs.build.outputs.autor }}
+            Aprobó=${{ steps.aprobacion.outputs.usuario }}
+            Versión=${{ needs.build.outputs.version }}
+          botones: |
+            Abrir la app|${{ steps.deployment.outputs.page_url }}
+            Ver ejecución|${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+
+  aviso-fallo:
+    name: Aviso a Teams (falló)
+    needs: [build, deploy]
+    if: failure() && needs.build.outputs.teams == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: .github/actions
+      - uses: ./.github/actions/aviso-teams
+        with:
+          webhook: ${{ secrets.TEAMS_WEBHOOK_URL }}
+          estado: fallo
+          titulo: El despliegue no se completó
+          hechos: |
+            Proyecto=Catálogo demo
+            Cambio=${{ needs.build.outputs.cambio }}
+            Build=${{ needs.build.result }}
+            Publicación=${{ needs.deploy.result }}
+          botones: |
+            Ver el error|${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}

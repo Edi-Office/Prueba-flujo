@@ -1,0 +1,43 @@
+# Acción propia (composite): manda una tarjeta (Adaptive Card) a Teams
+# a través de un webhook de la app Workflows de Teams.
+# Los valores llegan por variables de entorno, nunca pegados en el script,
+# para que un título con comillas o símbolos no rompa ni inyecte nada.
+name: Aviso a Teams
+description: Publica una tarjeta en un chat o canal de Teams mediante un webhook de Workflows.
+
+inputs:
+  webhook:
+    description: URL del webhook de Workflows (guardada como secreto).
+    required: true
+  estado:
+    description: 'aprobacion, publicado o fallo. Define el color de la tarjeta.'
+    required: true
+  titulo:
+    description: Título de la tarjeta.
+    required: true
+  hechos:
+    description: 'Una línea por dato, con el formato Etiqueta=Valor.'
+    required: false
+    default: ''
+  botones:
+    description: 'Una línea por botón, con el formato Texto|URL.'
+    required: false
+    default: ''
+
+runs:
+  using: composite
+  steps:
+    - name: Enviar tarjeta a Teams
+      shell: bash
+      env:
+        WEBHOOK: ${{ inputs.webhook }}
+        ESTADO: ${{ inputs.estado }}
+        TITULO: ${{ inputs.titulo }}
+        HECHOS: ${{ inputs.hechos }}
+        BOTONES: ${{ inputs.botones }}
+      run: |
+        python3 "${{ github.action_path }}/tarjeta.py" > "$RUNNER_TEMP/tarjeta.json"
+        curl --fail-with-body --silent --show-error \
+          -X POST -H 'Content-Type: application/json' \
+          --data @"$RUNNER_TEMP/tarjeta.json" "$WEBHOOK"
+        echo "Aviso enviado a Teams: $TITULO"
