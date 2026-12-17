@@ -20,8 +20,10 @@ revisión automática de código y despliegue con aprobación a **GitHub Pages**
 ## Desarrollo local
 
 ```bash
+nvm use              # Node 24 (versión del archivo .nvmrc)
 npm ci
-npm start          # http://localhost:4200
-npm run test:ci    # pruebas unitarias
-npm run lint       # formato con Prettier
+npm start            # http://localhost:4200
+npm run test:ci      # pruebas unitarias
+npm run lint         # ESLint (reglas de Angular y de seguridad)
+npm run format:check # formato con Prettier
 ```

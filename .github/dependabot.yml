@@ -8,6 +8,11 @@ updates:
       day: monday
     open-pull-requests-limit: 5
     labels: [dependencias]
+    ignore:
+      # Angular fija la versión mayor de TypeScript que soporta; esa
+      # actualización se hace junto con la de Angular, no por separado.
+      - dependency-name: typescript
+        update-types: ['version-update:semver-major']
     groups:
       angular:
         patterns: ['@angular/*', '@angular-devkit/*']
