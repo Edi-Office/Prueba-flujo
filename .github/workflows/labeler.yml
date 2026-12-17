@@ -1,8 +1,9 @@
 # Bot que etiqueta cada PR según los archivos que modifica.
+# Usa pull_request: GitHub restringe pull_request_target en repos públicos.
 name: Etiquetado automático
 
 on:
-  pull_request_target:
+  pull_request:
 
 permissions:
   contents: read
