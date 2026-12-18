@@ -6,7 +6,7 @@ Lee ESTADO, TITULO, HECHOS y BOTONES de las variables de entorno y escribe el JS
 import json
 import os
 
-COLORES = {"aprobacion": "Warning", "publicado": "Good", "fallo": "Attention"}
+COLORES = {"aprobacion": "Warning", "publicado": "Good", "fallo": "Attention", "nuevo": "Accent"}
 
 
 def lineas(nombre):
