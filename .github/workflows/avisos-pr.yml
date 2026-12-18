@@ -1,0 +1,107 @@
+# Avisos de pull requests en Teams (usa el secreto TEAMS_WEBHOOK_URL; sin él no hace nada).
+#
+# - PR nuevo: cuando se abre (o se marca listo) un PR de una rama de este repo.
+# - Check fallido: cuando CI, CodeQL o Revisión de dependencias terminan en rojo en un PR.
+#
+# Seguridad: el código de la acción siempre se toma de main, nunca de la rama del PR,
+# y los textos del PR (título, rama) viajan como datos, no dentro de scripts.
+# El aviso de fallos usa workflow_run, que corre desde main: solo funciona
+# una vez que este archivo está en main.
+name: Avisos de PR en Teams
+
+on:
+  pull_request:
+    types: [opened, reopened, ready_for_review]
+  workflow_run:
+    workflows: [CI, CodeQL, Revisión de dependencias]
+    types: [completed]
+
+permissions:
+  contents: read
+  pull-requests: read
+  actions: read
+
+jobs:
+  pr-nuevo:
+    name: Aviso a Teams (PR nuevo)
+    if: github.event_name == 'pull_request' && !github.event.pull_request.draft
+    runs-on: ubuntu-latest
+    steps:
+      - name: ¿Hay webhook de Teams?
+        id: teams
+        env:
+          HAY_TEAMS: ${{ secrets.TEAMS_WEBHOOK_URL != '' }}
+        run: echo "activo=$HAY_TEAMS" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        if: steps.teams.outputs.activo == 'true'
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          sparse-checkout: .github/actions
+      - uses: ./.github/actions/aviso-teams
+        if: steps.teams.outputs.activo == 'true'
+        continue-on-error: true
+        with:
+          webhook: ${{ secrets.TEAMS_WEBHOOK_URL }}
+          estado: nuevo
+          titulo: Nuevo PR para revisar
+          hechos: |
+            PR=#${{ github.event.pull_request.number }} ${{ github.event.pull_request.title }}
+            Autor=${{ github.event.pull_request.user.login }}
+            Rama=${{ github.event.pull_request.head.ref }}
+          botones: |
+            Abrir el PR|${{ github.event.pull_request.html_url }}
+
+  check-fallido:
+    name: Aviso a Teams (check fallido)
+    if: >-
+      github.event_name == 'workflow_run' &&
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.conclusion == 'failure'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Datos del PR y del fallo
+        id: datos
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          PR: ${{ github.event.workflow_run.pull_requests[0].number }}
+          RAMA: ${{ github.event.workflow_run.head_branch }}
+          HAY_TEAMS: ${{ secrets.TEAMS_WEBHOOK_URL != '' }}
+        run: |
+          echo "activo=$HAY_TEAMS" >> "$GITHUB_OUTPUT"
+          fallos=$(gh api "repos/$REPO/actions/runs/$RUN_ID/jobs" \
+            --jq '[.jobs[] | select(.conclusion == "failure") | .name] | join(", ")')
+          if [ -n "$PR" ]; then
+            titulo=$(gh api "repos/$REPO/pulls/$PR" --jq '.title')
+            autor=$(gh api "repos/$REPO/pulls/$PR" --jq '.user.login')
+            pr_url="https://github.com/$REPO/pull/$PR"
+            pr="#$PR $titulo"
+          else
+            autor="—"; pr_url=""; pr="(PR desde un fork)"
+          fi
+          {
+            echo "fallos=$(printf '%s' "${fallos:-—}" | tr -d '\r\n')"
+            echo "pr=$(printf '%s' "$pr" | tr -d '\r\n')"
+            echo "autor=$autor"
+            echo "pr_url=$pr_url"
+            echo "rama=$(printf '%s' "$RAMA" | tr -d '\r\n')"
+          } >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        if: steps.datos.outputs.activo == 'true'
+        with:
+          sparse-checkout: .github/actions
+      - uses: ./.github/actions/aviso-teams
+        if: steps.datos.outputs.activo == 'true'
+        with:
+          webhook: ${{ secrets.TEAMS_WEBHOOK_URL }}
+          estado: fallo
+          titulo: Falló ${{ github.event.workflow_run.name }} en un PR
+          hechos: |
+            PR=${{ steps.datos.outputs.pr }}
+            Check=${{ steps.datos.outputs.fallos }}
+            Autor=${{ steps.datos.outputs.autor }}
+            Rama=${{ steps.datos.outputs.rama }}
+          botones: |
+            Ver el error|${{ github.event.workflow_run.html_url }}
+            Abrir el PR|${{ steps.datos.outputs.pr_url }}

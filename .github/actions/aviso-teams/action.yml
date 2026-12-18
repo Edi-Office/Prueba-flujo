@@ -10,7 +10,7 @@ inputs:
     description: URL del webhook de Workflows (guardada como secreto).
     required: true
   estado:
-    description: 'aprobacion, publicado o fallo. Define el color de la tarjeta.'
+    description: 'aprobacion, publicado, fallo o nuevo. Define el color de la tarjeta.'
     required: true
   titulo:
     description: Título de la tarjeta.
